@@ -81,7 +81,23 @@ async function hasPurchasedSince(email, since) {
   return Array.isArray(body.data) && body.data.length > 0;
 }
 
+// v46: basket reminders. Paid, so take them off the "Basket reminders" list (any order
+// type, as long as the email matches) so the reminder never goes out.
+async function clearBasketReminder(email) {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey || !email) return 'skipped';
+  const listId = Number(process.env.BREVO_BASKET_LIST_ID || 8);
+  const res = await fetch(`https://api.brevo.com/v3/contacts/lists/${listId}/contacts/remove`, {
+    method: 'POST',
+    headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ emails: [email.trim().toLowerCase()] }),
+  });
+  return res.ok ? 'removed from basket list' : `not on basket list (${res.status})`;
+}
+
 async function handleAbandoned(session) {
+  // Basket checkouts already get the basket reminder (see shop-checkout)
+  if (session.metadata?.source === 'basket') return 'basket checkout, covered by basket reminder';
   const listId = process.env.BREVO_ABANDONED_LIST_ID;
   const email = (session.customer_details?.email || session.customer_email || '').trim().toLowerCase();
   if (!listId) return 'abandoned list not set';
@@ -193,6 +209,10 @@ exports.handler = async function(event, context) {
   }
 
   console.log(`Processing ${accountType} purchase for ${email}`);
+
+  // Basket reminder: they've paid, so no reminder
+  try { console.log('Basket reminder:', await clearBasketReminder(email)); }
+  catch (err) { console.error('Basket reminder clear failed:', err.message); }
 
   // 0. Referrals: credit whoever referred them, and give new subscribers their own code
   try {

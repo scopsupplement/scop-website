@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Scōp basket (v39)
+   Scōp basket (v47: optional email in the basket for receipts and one basket reminder)
    - Basket icon in the header on every page, with a count.
    - Slide-out basket: change quantities, see delivery, go to checkout.
    - Items live in this browser only (localStorage, with an in-memory fallback).
@@ -14,6 +14,7 @@
   'use strict';
 
   var KEY = 'scop_basket_v1';
+  var EMAIL_KEY = 'scop_email';
   var DELIVERY = 395; // pence, accessories-only orders
   var CATALOGUE = {
     pouch:  { name: 'Scōp Daybreak Orange', sub: 'One-off pouch · 30 servings', price: 4900, max: 3, img: '/assets/scop-shop-pouch-160.webp' },
@@ -117,12 +118,16 @@
           '<div class="basket__row"><span>Subtotal</span><b data-basket-subtotal></b></div>' +
           '<div class="basket__row"><span>Delivery</span><b data-basket-delivery></b></div>' +
           '<p class="basket__nudge" data-basket-nudge hidden>Add a pouch and delivery’s free. <a href="/order.html">Choose one</a></p>' +
+          '<label class="sr-only" for="basket-email">Email (optional)</label>' +
+          '<input class="basket__email" id="basket-email" type="email" autocomplete="email" inputmode="email" placeholder="Email for your receipt (optional)" data-basket-email>' +
+          '<p class="basket__optout">We’ll save your basket and send one reminder if you don’t finish. <label><input type="checkbox" data-basket-noremind><span>No reminder</span></label></p>' +
           '<button type="button" class="btn btn--primary basket__checkout" data-basket-checkout>Checkout</button>' +
           '<p class="basket__error" data-basket-error role="status" aria-live="polite"></p>' +
         '</div>' +
       '</aside>';
     document.body.appendChild(root);
     root.addEventListener('keydown', onKey);
+    try { var saved = localStorage.getItem(EMAIL_KEY); if (saved) root.querySelector('[data-basket-email]').value = saved; } catch (e) {}
   }
 
   function render() {
@@ -196,7 +201,7 @@
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab') return;
-    var f = Array.prototype.slice.call(root.querySelectorAll('.basket__panel a[href], .basket__panel button:not([disabled])'));
+    var f = Array.prototype.slice.call(root.querySelectorAll('.basket__panel a[href], .basket__panel button:not([disabled]), .basket__panel input'));
     if (!f.length) return;
     var first = f[0], last = f[f.length - 1], panel = root.querySelector('.basket__panel');
     if (document.activeElement === panel) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
@@ -224,10 +229,29 @@
     if (co) { co.disabled = true; co.textContent = 'One sec…'; }
     if (err) err.textContent = '';
     var from = /\/order(\.html)?$/.test(location.pathname) ? 'order' : 'shop';
+    var emailEl = root.querySelector('[data-basket-email]');
+    var email = emailEl ? (emailEl.value || '').trim() : '';
+    if (!email) { try { email = localStorage.getItem(EMAIL_KEY) || ''; } catch (e) {} }
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // Email is optional. A typo gets one nudge; blank goes straight to Stripe.
+    if (email && !EMAIL_RE.test(email)) {
+      if (emailEl && emailEl.getAttribute('aria-invalid') !== 'true' && !root.hasAttribute('hidden')) {
+        if (co) { co.disabled = false; render(); }
+        emailEl.setAttribute('aria-invalid', 'true');
+        if (err) err.textContent = 'That email doesn’t look right. Fix it or clear it to carry on.';
+        emailEl.focus();
+        return Promise.resolve();
+      }
+      email = '';
+    }
+    if (emailEl) emailEl.removeAttribute('aria-invalid');
+    if (email) { try { localStorage.setItem(EMAIL_KEY, email); } catch (e) {} }
+    var noRemind = !!(root.querySelector('[data-basket-noremind]') || {}).checked;
+    try { if (sessionStorage.getItem('scop_noremind') === '1') noRemind = true; } catch (e) {}
     return fetch('/.netlify/functions/shop-checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: items, code: promoCode(), from: from })
+      body: JSON.stringify({ items: items, code: promoCode(), from: from, email: email, remind: !noRemind })
     }).then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.url) throw new Error(d.error || 'failed'); return d; }); })
       .then(function (d) { go(d.url); })
       .catch(function () {
@@ -267,7 +291,17 @@
       if (t) t.hidden = false;
     }
     render();
-    if (q.get('basket') === 'open') open();
+    var bq = q.get('basket') || '';
+    if (/^[a-z]+-\d+(\.[a-z]+-\d+)*$/.test(bq)) {
+      // basket reminder link, e.g. ?basket=pouch-1.bottle-1
+      var restored = {};
+      bq.split('.').forEach(function (part) {
+        var bits = part.split('-'), id = bits[0], n = parseInt(bits[1], 10);
+        if (CATALOGUE[id] && n > 0) restored[id] = Math.min(n, CATALOGUE[id].max);
+      });
+      if (Object.keys(restored).length) { write(restored); open(); }
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    } else if (bq === 'open') open();
     window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

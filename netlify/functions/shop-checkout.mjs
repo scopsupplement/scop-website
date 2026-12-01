@@ -12,9 +12,17 @@
  *   - Gift message box, UK delivery address, receipts as normal.
  *   - Paid orders reach the existing stripe-webhook like any other one-off order.
  *
- * Netlify environment variable:
+ * v46/v47: the basket asks for an (optional) email. It's passed to Stripe (so checkout is pre-filled)
+ * and, unless the customer ticked "no reminder", saved in Brevo with what's in the basket
+ * (BASKET_ITEMS, BASKET_VALUE, BASKET_LINK) and added to the "Basket reminders" list.
+ * A Brevo automation waits, checks they're still on that list and sends one reminder.
+ * stripe-webhook takes them off the list the moment they pay.
+ *
+ * Netlify environment variables:
  *   STRIPE_CHECKOUT_KEY  restricted Stripe key: Checkout Sessions write, Prices read,
  *                        Products read, Shipping rates read, Promotion codes read
+ *   BREVO_API_KEY        already set for the sign-up forms
+ *   BREVO_BASKET_LIST_ID optional, defaults to 8 ("Basket reminders")
  */
 
 const STRIPE = 'https://api.stripe.com/v1/';
@@ -29,6 +37,10 @@ const PRICES = {
 const ACCESSORY_DELIVERY = 'shr_1UaDOfK1mYXWz9EQ3tJoL0ZO'; // £3.95, accessories-only orders
 const AUTO_CODES = ['FIRSTDIBS15']; // codes the site may apply on the customer's behalf
 const PAGES = { order: '/order.html', shop: '/shop.html' };
+const NAMES = { pouch: 'Scōp Daybreak Orange pouch', bottle: 'Scōp steel bottle', beanie: 'Scōp beanie' };
+const PENCE = { pouch: 4900, bottle: 1500, beanie: 1600 };
+const BREVO = 'https://api.brevo.com/v3/';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const json = (status, body) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -68,7 +80,7 @@ export function cleanItems(raw) {
   return out;
 }
 
-export function buildParams(items, { site, from, promotionCodeId }) {
+export function buildParams(items, { site, from, promotionCodeId, email }) {
   const hasPouch = !!items.pouch;
   const p = {
     mode: 'payment',
@@ -86,6 +98,7 @@ export function buildParams(items, { site, from, promotionCodeId }) {
     'metadata[order_type]': hasPouch ? 'pouch' : 'accessories',
     'metadata[basket]': Object.entries(items).map(([k, q]) => k + ':' + q).join(','),
   };
+  if (email) p.customer_email = email;
   p['payment_intent_data[metadata][source]'] = p['metadata[source]'];
   p['payment_intent_data[metadata][basket]'] = p['metadata[basket]'];
   Object.keys(PRICES).filter(id => items[id]).forEach((id, i) => {
@@ -100,6 +113,41 @@ export function buildParams(items, { site, from, promotionCodeId }) {
     p['shipping_options[0][shipping_rate]'] = ACCESSORY_DELIVERY;
   }
   return p;
+}
+
+// What the reminder email shows
+export function basketSummary(items, { site, from }) {
+  const ids = Object.keys(PRICES).filter(id => items[id]);
+  const subtotal = ids.reduce((s, id) => s + PENCE[id] * items[id], 0);
+  const delivery = items.pouch ? 0 : 395;
+  return {
+    BASKET_ITEMS: ids.map(id => items[id] + ' x ' + NAMES[id]).join(', '),
+    BASKET_VALUE: '£' + ((subtotal + delivery) / 100).toFixed(2),
+    BASKET_LINK: site + PAGES[from] + '?basket=' + ids.map(id => id + '-' + items[id]).join('.'),
+    BASKET_TYPE: 'basket',
+  };
+}
+
+async function brevo(method, path, body) {
+  const res = await fetch(BREVO + path, {
+    method,
+    headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(4000),
+  });
+  if (!res.ok && res.status !== 404) throw new Error('Brevo ' + res.status + ': ' + (await res.text()).slice(0, 200));
+  return res;
+}
+
+// Save the basket in Brevo and (re)add them to the reminder list. Taking them off first
+// means a second abandoned basket starts the automation again.
+async function saveBasket(email, items, ctx) {
+  if (!process.env.BREVO_API_KEY) return 'no Brevo key';
+  const listId = Number(process.env.BREVO_BASKET_LIST_ID || 8);
+  await brevo('POST', 'contacts', { email, attributes: basketSummary(items, ctx), updateEnabled: true });
+  await brevo('POST', `contacts/lists/${listId}/contacts/remove`, { emails: [email] }).catch(() => {});
+  await brevo('POST', `contacts/lists/${listId}/contacts/add`, { emails: [email] });
+  return 'saved';
 }
 
 async function findPromotionCode(code) {
@@ -128,16 +176,23 @@ export default async (req) => {
   const site = String(process.env.URL || 'https://www.scopsupplement.uk').replace(/\/$/, '');
   const code = String(body.code || '').trim().toUpperCase();
 
-  const promotionCodeId = items.pouch ? await findPromotionCode(code) : null;
+  const email = EMAIL_RE.test(String(body.email || '').trim()) ? String(body.email).trim().toLowerCase().slice(0, 200) : '';
+
+  const [promotionCodeId] = await Promise.all([
+    items.pouch ? findPromotionCode(code) : null,
+    email && body.remind !== false
+      ? saveBasket(email, items, { site, from }).catch(e => console.warn('[shop] basket reminder not saved:', e.message))
+      : null,
+  ]);
   try {
-    const s = await stripe('POST', 'checkout/sessions', buildParams(items, { site, from, promotionCodeId }));
+    const s = await stripe('POST', 'checkout/sessions', buildParams(items, { site, from, promotionCodeId, email }));
     return json(200, { url: s.url });
   } catch (e) {
     // e.g. the code was already used by this customer: try again without it
     if (promotionCodeId) {
       console.warn('[shop] session with code failed, retrying without:', e.message);
       try {
-        const s = await stripe('POST', 'checkout/sessions', buildParams(items, { site, from, promotionCodeId: null }));
+        const s = await stripe('POST', 'checkout/sessions', buildParams(items, { site, from, promotionCodeId: null, email }));
         return json(200, { url: s.url });
       } catch (e2) { e = e2; }
     }

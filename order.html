@@ -292,6 +292,21 @@
       box-shadow: 0 8px 24px rgba(193, 127, 62, 0.35);
     }
 
+    /* Optional email (v47): one slim field, one quiet line */
+    .order-email { display: flex; flex-direction: column; gap: 6px; }
+    .order-email input[type="email"] {
+      width: 100%; height: 50px; padding: 0 var(--space-5);
+      border-radius: var(--radius-full); border: 1px solid var(--color-border);
+      background: transparent; color: var(--color-text); font: inherit; font-size: var(--text-sm);
+    }
+    .order-email input[type="email"]:focus { outline: none; border-color: var(--color-accent); }
+    .order-email input[type="email"][aria-invalid="true"] { border-color: #e08b95; }
+    .order-email__note { font-size: var(--text-xs); color: var(--color-text-faint); line-height: 1.5; padding: 0 var(--space-5); margin: 0; }
+    .order-email__note label { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+    .order-email__note input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .order-email__note input:checked + span::before { content: '✓ '; }
+    .order-email__note input:focus-visible + span { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
     .trust-signals {
       display: flex;
       flex-wrap: wrap;
@@ -1003,6 +1018,11 @@
 
           <!-- CTA -->
           <div class="cta-block">
+            <div class="order-email">
+              <label class="sr-only" for="orderEmail">Email (optional)</label>
+              <input type="email" id="orderEmail" autocomplete="email" inputmode="email" placeholder="Email for your receipt (optional)">
+              <p class="order-email__note">We'll save your order and send one reminder if you don't finish. <label><input type="checkbox" id="orderNoRemind"><span>No reminder</span></label></p>
+            </div>
             <button class="cta-block__btn cta-block__btn--primary" id="ctaBtn" onclick="checkout()">
               Subscribe — £39/month
             </button>
@@ -1233,7 +1253,7 @@
         <h2 class="order-cta-band__title">Start with one scoop.</h2>
         <p class="order-cta-band__sub">Join the growing number of people replacing a shelf full of supplements with a single daily scoop of Scōp.</p>
         <div style="display:flex; flex-direction:column; gap: var(--space-3); width: 100%; max-width: 360px;">
-          <button class="cta-block__btn cta-block__btn--primary" onclick="goCheckout(STRIPE_SUB_URL)">
+          <button class="cta-block__btn cta-block__btn--primary" onclick="subscribe()">
             Subscribe — £39/month
           </button>
           <button onclick="buyOnce()" style="background:none;border:1px solid var(--color-border);color:var(--color-text-muted);padding:var(--space-3) var(--space-6);border-radius:var(--radius-full);cursor:pointer;font-size:var(--text-sm);transition:all var(--transition-interactive);">
@@ -1359,20 +1379,62 @@
     function buyOnce() {
       if (window.ScopBasket && basketExtras()) {
         if (!ScopBasket.has('pouch')) ScopBasket.set('pouch', 1);
+        const em = orderEmail(); if (em) { try { localStorage.setItem('scop_email', em); } catch (e) {} }
+        try { sessionStorage.setItem('scop_noremind', (document.getElementById('orderNoRemind') || {}).checked ? '1' : '0'); } catch (e) {}
         const btn = document.getElementById('ctaBtn');
         btn.disabled = true; btn.textContent = 'One sec…';
         ScopBasket.checkout({ onError: () => { btn.disabled = false; setExtras(); ScopBasket.open(); } });
         return;
       }
-      goCheckout(STRIPE_ONE_URL);
+      goStripe(STRIPE_ONE_URL, 'one');
     }
     function checkout() {
-      if (currentOption === 'sub') goCheckout(STRIPE_SUB_URL); else buyOnce();
+      if (currentOption === 'sub') subscribe(); else buyOnce();
+    }
+    function subscribe() { goStripe(STRIPE_SUB_URL, 'sub'); }
+
+    // ── OPTIONAL EMAIL (v47) ──────────────────────────────────────────────
+    // If they add an email it's pre-filled on Stripe and (unless they ticked
+    // "No reminder") saved for one reminder if they don't finish. Blank is fine:
+    // they go straight to Stripe as before.
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    function orderEmail() {
+      const el = document.getElementById('orderEmail');
+      let v = el ? el.value.trim() : '';
+      if (!v) { try { v = localStorage.getItem('scop_email') || ''; } catch (e) {} }
+      return EMAIL_RE.test(v) ? v : '';
+    }
+    function goStripe(url, kind) {
+      const el = document.getElementById('orderEmail');
+      const typed = el ? el.value.trim() : '';
+      if (typed && !EMAIL_RE.test(typed)) {      // typo: let them fix it, once
+        if (el.getAttribute('aria-invalid') !== 'true') {
+          el.setAttribute('aria-invalid', 'true'); el.focus(); return;
+        }
+      }
+      const email = orderEmail();
+      if (email) {
+        try { localStorage.setItem('scop_email', email); } catch (e) {}
+        url += (url.includes('?') ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email);
+        const noRemind = (document.getElementById('orderNoRemind') || {}).checked;
+        if (!noRemind) {
+          try {
+            navigator.sendBeacon('/.netlify/functions/order-reminder',
+              new Blob([JSON.stringify({ email, kind })], { type: 'application/json' }));
+          } catch (e) {}
+        }
+      }
+      goCheckout(url);
     }
     document.addEventListener('DOMContentLoaded', () => {
       // back from a cancelled basket checkout: pick up where they left off
-      if (window.ScopBasket && ScopBasket.has('pouch') && basketExtras()) selectOption('one');
+      const plan = new URLSearchParams(location.search).get('plan');
+      if (plan === 'one' || plan === 'sub') selectOption(plan);
+      else if (window.ScopBasket && ScopBasket.has('pouch') && basketExtras()) selectOption('one');
       else setExtras();
+      try { const s = localStorage.getItem('scop_email'); const el = document.getElementById('orderEmail'); if (s && el && !el.value) el.value = s; } catch (e) {}
+      const el = document.getElementById('orderEmail');
+      if (el) el.addEventListener('input', () => el.removeAttribute('aria-invalid'));
     });
 
     // ── STICKY BAR ────────────────────────────────────────────────────────
