@@ -18,3 +18,9 @@
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "public, max-age=3600"
+
+# v49: trade ordering page for partner gyms (reached by QR code). Kept out of search results
+[[headers]]
+  for = "/trade-order*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

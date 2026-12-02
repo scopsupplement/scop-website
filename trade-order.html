@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Partner orders | Scōp</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Trade ordering for Scōp partner gyms.">
+  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,500,600,700&f[]=satoshi@300,400,500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .trade { padding: 120px 24px 64px; max-width: 1136px; margin: 0 auto; box-sizing: border-box; }
+    .trade__eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 12px; }
+    .trade h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; margin: 0 0 16px; color: var(--color-text); }
+    .trade__intro { color: var(--color-text-muted); max-width: 60ch; line-height: 1.6; margin: 0 0 40px; }
+    .bands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .band { position: relative; border: 1px solid var(--color-border); border-radius: 14px; padding: 28px 24px 24px; display: flex; flex-direction: column; background: color-mix(in srgb, var(--color-text) 3%, transparent); }
+    .band--best { border-color: var(--color-accent); }
+    .band__tag { align-self: flex-start; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-inverse); background: var(--color-accent); border-radius: 20px; padding: 4px 10px; position: absolute; top: -12px; left: 24px; }
+    .band__size { font-family: var(--font-display); font-size: 1.5rem; font-weight: 500; color: var(--color-text); margin: 0 0 6px; }
+    .band__price { font-size: 2.4rem; font-family: var(--font-display); font-weight: 500; color: var(--color-text); margin: 8px 0 0; line-height: 1; }
+    .band__price span { font-family: var(--font-body); font-size: 0.9rem; color: var(--color-text-muted); font-weight: 400; }
+    .band ul { list-style: none; padding: 0; margin: 20px 0 24px; color: var(--color-text-muted); font-size: 0.92rem; line-height: 1.5; flex: 1; }
+    .band li { padding: 7px 0; border-top: 1px solid var(--color-border-subtle); }
+    .band li strong { color: var(--color-text); font-weight: 500; }
+    .band .btn { width: 100%; justify-content: center; text-align: center; }
+    .next { margin-top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; border-top: 1px solid var(--color-border); padding-top: 36px; }
+    .next h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.3rem; margin: 0 0 12px; color: var(--color-text); }
+    .next p, .next li { color: var(--color-text-muted); line-height: 1.6; font-size: 0.95rem; }
+    .next ul { padding-left: 18px; margin: 0; }
+    .next a { color: var(--color-accent); }
+    @media (max-width: 860px) {
+      .bands { grid-template-columns: 1fr; }
+      .next { grid-template-columns: 1fr; }
+      .trade { padding-top: 96px; padding-left: 18px; padding-right: 18px; }
+      .band--best { margin-top: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header" id="site-header">
+    <div class="header__inner container">
+      <a href="/index.html" class="header__logo" aria-label="Scōp home">
+        <svg class="wordmark" width="80" height="28" viewBox="0 0 80 28" xmlns="http://www.w3.org/2000/svg" aria-label="Scōp">
+          <text x="0" y="22" font-family="'Zodiak', Georgia, serif" font-size="22" font-weight="500" fill="currentColor" letter-spacing="0.02em">scop</text>
+          <rect x="27" y="1" width="15" height="3" rx="1.5" fill="#c17f3e"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="container trade">
+    <p class="trade__eyebrow">Partner orders</p>
+    <h1>Order Scōp for your gym</h1>
+    <p class="trade__intro">Pick the size of order below. You can change the number of pouches on the next screen, then pay by card, Apple Pay or PayPal. Every pouch is Daybreak Orange, 330g, 30 servings.</p>
+
+    <div class="bands">
+      <section class="band">
+        <h2 class="band__size">6 to 23 pouches</h2>
+        <p class="band__price">£29 <span>a pouch</span></p>
+        <ul>
+          <li>Delivery <strong>£5.70</strong></li>
+          <li>6 pouches comes to <strong>£179.70</strong></li>
+          <li>Good for a first order or a top up</li>
+        </ul>
+        <a class="btn btn--primary" href="https://buy.stripe.com/4gM6oI4zEgp10ch0G23cc09">Order 6 to 23</a>
+      </section>
+
+      <section class="band">
+        <h2 class="band__size">24 to 47 pouches</h2>
+        <p class="band__price">£29 <span>a pouch</span></p>
+        <ul>
+          <li>Delivery <strong>free</strong></li>
+          <li>24 pouches comes to <strong>£696</strong></li>
+          <li>Free delivery starts here</li>
+        </ul>
+        <a class="btn btn--primary" href="https://buy.stripe.com/cNieVe9TYgp10ch3Se3cc0a">Order 24 to 47</a>
+      </section>
+
+      <section class="band band--best">
+        <span class="band__tag">Best price</span>
+        <h2 class="band__size">48 pouches or more</h2>
+        <p class="band__price">£25 <span>a pouch</span></p>
+        <ul>
+          <li>Delivery <strong>free</strong></li>
+          <li>48 pouches comes to <strong>£1,200</strong></li>
+          <li>Display unit included <strong>free</strong></li>
+        </ul>
+        <a class="btn btn--primary" href="https://buy.stripe.com/3cI7sMaY22yb6AF2Oa3cc0b">Order 48+</a>
+      </section>
+    </div>
+
+    <div class="next">
+      <div>
+        <h2>What happens next</h2>
+        <ul>
+          <li>We dispatch within 1 to 2 working days.</li>
+          <li>Your partner crib sheet and QR cards come in the box.</li>
+          <li>A receipt and invoice PDF land in your inbox as soon as you pay.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Anything else</h2>
+        <p>Ordering more than 500, or want a reorder invoiced on 30 days instead? Email <a href="mailto:grae@scopsupplement.com">grae@scopsupplement.com</a> and it's sorted.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <div class="footer__legal">
+        <p>&copy; 2026 Scōp Supplement Ltd. All rights reserved. <a href="/privacy.html" class="footer__privacy">Privacy policy</a></p>
+        <p class="footer__company">Registered in England and Wales, company number 17164565. Registered office: 38 Ellesmere Road, Stockton Heath, Warrington, WA4 6DZ.</p>
+        <p style="font-size: 0.72rem; color: var(--color-text-faint); margin-top: var(--space-2); line-height: 1.5;">Food supplements should not be used as a substitute for a varied diet and healthy lifestyle. Not suitable for persons under 18. Keep out of reach of children.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
