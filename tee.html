@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Scōp T-shirt | Scōp</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Register your interest and size for the Scōp T-shirt.">
+  <link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,500,600,700&f[]=satoshi@300,400,500,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    .tee { padding: 120px 24px 64px; max-width: 1000px; margin: 0 auto; box-sizing: border-box; }
+    .tee__eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-accent); margin: 0 0 12px; }
+    .tee h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.1; margin: 0 0 16px; color: var(--color-text); }
+    .tee__intro { color: var(--color-text-muted); line-height: 1.6; max-width: 60ch; margin: 0 0 28px; }
+    .tee__img { width: 100%; height: auto; border-radius: 14px; display: block; margin: 0 0 28px; }
+    .tee__box { border: 1px solid var(--color-border); border-radius: 14px; padding: 24px; }
+    .tee__msg { font-size: 1.05rem; color: var(--color-text); margin: 0 0 16px; min-height: 1.5em; }
+    .tee__msg strong { color: var(--color-accent); }
+    .sizes { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+    .sizes button { min-width: 64px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); font: inherit; font-weight: 600; cursor: pointer; }
+    .sizes button[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: #1a2540; }
+    .tee__email { display: none; margin: 0 0 16px; }
+    .tee__email input { width: 100%; max-width: 360px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); font: inherit; }
+    .tee__specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 32px; margin: 32px 0 0; padding: 0; list-style: none; color: var(--color-text-muted); }
+    .tee__specs li strong { color: var(--color-text); font-weight: 500; display: block; }
+    @media (max-width: 700px) { .tee { padding-top: 96px; } .tee__specs { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="header" id="site-header">
+    <div class="header__inner container">
+      <a href="/index.html" class="header__logo" aria-label="Scōp home">
+        <svg class="wordmark" width="80" height="28" viewBox="0 0 80 28" xmlns="http://www.w3.org/2000/svg" aria-label="Scōp">
+          <text x="0" y="22" font-family="'Zodiak', Georgia, serif" font-size="22" font-weight="500" fill="currentColor" letter-spacing="0.02em">scop</text>
+          <rect x="23.6" y="4.5" width="6.2" height="2.2" rx="0.4" fill="#c17f3e"/>
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="tee">
+    <p class="tee__eyebrow">The Scōp T-shirt</p>
+    <h1>Thanks for the interest.</h1>
+    <p class="tee__intro">We're gauging interest before the first print run. Subscribers get one free in their sixth month. Everyone else gets first refusal when pre-orders open.</p>
+    <img class="tee__img" src="/assets/scop-tee-front-back.jpg" alt="The Scōp T-shirt in navy: wordmark on the left chest, Morning Routine artwork on the back" width="1200" height="642">
+
+    <div class="tee__box">
+      <p class="tee__msg" id="teeMsg" aria-live="polite">Pick your size and we'll note it.</p>
+      <div class="tee__email" id="teeEmailWrap">
+        <label for="teeEmail" class="tee__msg" style="display:block;margin-bottom:8px">Your email</label>
+        <input type="email" id="teeEmail" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <div class="sizes" id="teeSizes">
+        <button type="button" data-size="XS">XS</button><button type="button" data-size="S">S</button><button type="button" data-size="M">M</button><button type="button" data-size="L">L</button><button type="button" data-size="XL">XL</button><button type="button" data-size="2XL">2XL</button><button type="button" data-size="3XL">3XL</button>
+      </div>
+      <p class="tee__intro" style="margin:0;font-size:0.9rem">It's an oversized, boxy cut. If you like it closer to the body, go a size down. Change your mind? Tap another size.</p>
+    </div>
+
+    <ul class="tee__specs">
+      <li><strong>240gsm heavyweight cotton</strong>100% Better Cotton, with real weight to it</li>
+      <li><strong>Oversized, boxy fit</strong>Unisex sizing, cut roomy on purpose</li>
+      <li><strong>Ribbed crew neck</strong>Taped back neck and twin needle stitching</li>
+      <li><strong>Sizes XS to 3XL</strong>Chest 32 to 56 inches, approximately</li>
+    </ul>
+
+    <form name="tee-interest" data-netlify="true" netlify-honeypot="bot-field" hidden>
+      <input name="bot-field"><input name="email"><input name="size">
+    </form>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <div class="footer__legal">
+        <p>&copy; 2026 Scōp Supplement Ltd. All rights reserved. <a href="/privacy.html" class="footer__privacy">Privacy policy</a></p>
+        <p class="footer__company">Registered in England and Wales, company number 17164565. Registered office: 38 Ellesmere Road, Stockton Heath, Warrington, WA4 6DZ.</p>
+        <p style="font-size: 0.72rem; color: var(--color-text-faint); margin-top: var(--space-2); line-height: 1.5;">Food supplements should not be used as a substitute for a varied diet and healthy lifestyle. Not suitable for persons under 18. Keep out of reach of children.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+  <script>
+  (function () {
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    var SIZES = ['XS','S','M','L','XL','2XL','3XL'];
+    var q = new URLSearchParams(location.search);
+    var email = (q.get('e') || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) { email = ''; try { email = localStorage.getItem('scop_email') || ''; } catch (x) {} }
+    var msg = document.getElementById('teeMsg');
+    var wrap = document.getElementById('teeEmailWrap');
+    var input = document.getElementById('teeEmail');
+    var buttons = document.querySelectorAll('#teeSizes button');
+    if (!EMAIL_RE.test(email)) wrap.style.display = 'block'; else input.value = email;
+
+    function mark(size) { buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-size') === size ? 'true' : 'false'); }); }
+    function save(size) {
+      var e = (input.value || email).trim().toLowerCase();
+      if (!EMAIL_RE.test(e)) { wrap.style.display = 'block'; msg.textContent = 'Add your email first, then tap your size.'; input.focus(); return; }
+      mark(size);
+      msg.innerHTML = 'Got it: <strong>size ' + size + '</strong>. We\u2019ll be in touch when pre-orders open.';
+      try { localStorage.setItem('scop_email', e); } catch (x) {}
+      fetch('/.netlify/functions/tee-interest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: e, size: size }) }).catch(function () {});
+      var fd = new URLSearchParams({ 'form-name': 'tee-interest', email: e, size: size });
+      fetch('/', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: fd.toString() }).catch(function () {});
+    }
+    buttons.forEach(function (b) { b.addEventListener('click', function () { save(b.getAttribute('data-size')); }); });
+    var s = (q.get('size') || '').toUpperCase();
+    if (SIZES.indexOf(s) > -1) save(s);
+  })();
+  </script>
+</body>
+</html>

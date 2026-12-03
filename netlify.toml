@@ -24,3 +24,9 @@
   for = "/trade-order*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+# v51: T-shirt interest page, reached from the T-shirt email. Kept out of search results
+[[headers]]
+  for = "/tee*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

@@ -1,5 +1,6 @@
 # Trade ordering for partner gyms (QR code on the gym one-pager)
 /trade-order  /trade-order.html  200
+/tee  /tee.html  200
 
 # Privacy policy (linked from the Meta lead form as /privacy)
 /privacy  /privacy.html  200
