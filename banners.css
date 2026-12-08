@@ -1,0 +1,122 @@
+/* ==========================================================================
+   Scōp banners (v52)
+   1. .announce: thin scrolling offer bar above the header on every page.
+      It scrolls away with the page, so the sticky header and the scōp
+      wordmark stay in view.
+   2. .press: "As seen in" scrolling strip under the homepage hero.
+   Both stop moving for visitors who ask for reduced motion.
+   ========================================================================== */
+
+.announce {
+  background: #c17f3e;
+  color: #121b30;
+  overflow: hidden;
+  position: relative;
+  z-index: 101;
+}
+.announce__link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  padding: 9px 0;
+}
+.announce .announce__link,
+.announce .announce__link:hover,
+.announce .announce__item { color: #121b30; }
+.announce__link:focus-visible { outline: 2px solid #121b30; outline-offset: -4px; }
+.announce__track {
+  display: flex;
+  width: max-content;
+  animation: scop-marquee 38s linear infinite;
+}
+.announce__set { display: flex; align-items: center; flex-shrink: 0; }
+.announce__item {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0 22px;
+}
+.announce__dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: currentColor; opacity: .55; flex-shrink: 0;
+}
+.announce:hover .announce__track { animation-play-state: paused; }
+
+.press {
+  border-top: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  max-width: var(--content-wide);
+  margin: 0 auto var(--space-8, 2rem);
+}
+.press__label {
+  flex-shrink: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  padding: 0 24px;
+  position: relative;
+  z-index: 2;
+  background: var(--color-bg);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--color-border-subtle);
+}
+.press__viewport {
+  overflow: hidden;
+  flex: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.press__track {
+  display: flex;
+  width: max-content;
+  animation: scop-marquee 30s linear infinite;
+}
+.press__set { display: flex; align-items: center; flex-shrink: 0; }
+.press__item {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 22px 34px;
+  white-space: nowrap;
+}
+.press__name {
+  font-family: 'Didot', 'Bodoni 72', 'Bodoni MT', 'Playfair Display', Georgia, serif;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+.press__note {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.press__sep { width: 1px; height: 26px; background: var(--color-border); flex-shrink: 0; }
+
+@keyframes scop-marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@media (max-width: 640px) {
+  .press__label { padding: 0 14px; font-size: 11px; }
+  .press__name { font-size: 24px; }
+  .press__item { padding: 18px 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .announce__track, .press__track { animation: none; }
+}

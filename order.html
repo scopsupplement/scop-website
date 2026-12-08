@@ -22,14 +22,15 @@
       top: 0;
       left: 0;
       right: 0;
-      z-index: 200;
+      z-index: 99; /* v52: sits under the header, not over it */
       background: var(--color-surface-dark);
       border-bottom: 1px solid var(--color-border);
       padding: var(--space-3) var(--space-6);
       transform: translateY(-100%);
-      transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), visibility 300ms;
     }
-    .sticky-bar.visible { transform: translateY(0); }
+    .sticky-bar { visibility: hidden; }
+    .sticky-bar.visible { transform: translateY(0); visibility: visible; }
     .sticky-bar__inner {
       max-width: var(--content-wide);
       margin: 0 auto;
@@ -840,8 +841,18 @@
   <!-- TikTok Pixel Code End -->
   <link rel="stylesheet" href="consent.css">
   <script src="consent.js" defer></script>
+  <link rel="stylesheet" href="/banners.css">
+  <script src="/banners.js" defer></script>
 </head>
 <body>
+  <!-- ========== OFFER BAR (v52) ========== -->
+  <div class="announce" role="region" aria-label="Offers">
+    <a class="announce__link" href="/index.html?offer=1">
+      <span class="sr-only">15% off your first order. Free UK delivery on every pouch.</span>
+      <div class="announce__track" aria-hidden="true"><div class="announce__set"><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span></div><div class="announce__set"><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span><span class="announce__item">15% off your first order</span><span class="announce__dot"></span><span class="announce__item">Free UK delivery on every pouch</span><span class="announce__dot"></span></div></div>
+    </a>
+  </div>
+
 
   <!-- ========== STICKY BUY BAR ========== -->
   <div class="sticky-bar" id="stickyBar" aria-hidden="true">
@@ -1456,6 +1467,18 @@
     }, { threshold: 0 });
 
     observer.observe(ctaBtn);
+
+    // v52: keep the buy bar tucked under the sticky header so the scōp
+    // wordmark (home link) and menu stay visible while it shows.
+    const siteHeader = document.getElementById('header');
+    function placeStickyBar() {
+      if (!siteHeader) return;
+      const r = siteHeader.getBoundingClientRect();
+      stickyBar.style.top = Math.max(0, Math.round(r.bottom)) + 'px';
+    }
+    placeStickyBar();
+    window.addEventListener('scroll', placeStickyBar, { passive: true });
+    window.addEventListener('resize', placeStickyBar);
 
     // ── FAQ ACCORDION ─────────────────────────────────────────────────────
     document.querySelectorAll('.faq-question').forEach(btn => {
