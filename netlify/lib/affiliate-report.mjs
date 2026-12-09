@@ -13,6 +13,10 @@
  *     first payment.
  *   - "Active subscribers" = subscriptions on that code with a paid payment in
  *     the month.
+ *   - Paused subscribers (v53) stay on the partner's code. A month with no payment
+ *     gets a footnote in the report and statement; commission resumes from their
+ *     next payment. The code is read from the subscriber's first payment, so a
+ *     loyalty coupon added later doesn't move them off the partner.
  * Commission is worked out on what the customer actually paid (after the
  * discount). Refunds are not deducted automatically; check before paying.
  *
@@ -220,6 +224,24 @@ export async function buildReport({ month, now, fetchImpl } = {}) {
     subPayments.push({ inv, subId, info, n });
   }
 
+  // v53: subscribers on a partner code who are paused (pause_collection) and paid
+  // nothing this month. They stay on the partner's code, so the report footnotes
+  // them and commission resumes automatically when they next pay.
+  const notes = [];
+  const paidSubs = new Set(subPayments.map(p => p.subId));
+  let subs = [];
+  try { subs = await stripe.list('subscriptions', { status: 'all', 'expand[]': ['data.customer'] }); }
+  catch (e) { notes.push({ warning: 'Paused subscribers could not be checked: give the Stripe report key read access to Subscriptions and Customers. ' + e.message }); }
+  for (const sub of subs) {
+    const paused = sub.pause_collection || sub.status === 'paused';
+    if (!paused || paidSubs.has(sub.id) || sub.status === 'canceled') continue;
+    const info = await subscriptionInfo(sub.id);
+    if (!info.code || !info.order.length) continue;
+    const resumes = sub.pause_collection?.resumes_at ? new Date(sub.pause_collection.resumes_at * 1000) : null;
+    const cust = typeof sub.customer === 'object' ? sub.customer : null;
+    notes.push({ code: info.code, customer: cust?.email || '', name: cust?.name || '', resumes, paymentsSoFar: info.order.length });
+  }
+
   // Active subscribers per code this month (unique subscriptions with a paid payment)
   const activeSets = {};
   for (const p of subPayments) (activeSets[p.info.code] ||= new Set()).add(p.subId);
@@ -258,11 +280,13 @@ export async function buildReport({ month, now, fetchImpl } = {}) {
   }
   for (const code of Object.keys(cfg.codes)) summary[code] ||= blank(code);
 
-  return { cfg, win, rows, summary: Object.values(summary).sort((a, b) => (b.affiliate - a.affiliate) || a.code.localeCompare(b.code)) };
+  return { cfg, win, rows, notes, summary: Object.values(summary).sort((a, b) => (b.affiliate - a.affiliate) || a.code.localeCompare(b.code)) };
 }
 
 // ── Output ─────────────────────────────────────────────────────────────────
 const gbp = n => '£' + (Math.round(n * 100) / 100).toFixed(2);
+const day = d => d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'a date not yet set';
+const noteText = (n, cfg) => n.warning ? n.warning : `${n.name || n.customer || 'A subscriber'}${n.name && n.customer ? ` (${n.customer})` : ''} on ${n.code}${cfg.codes[n.code] ? ` (${cfg.codes[n.code]})` : ''} paused their subscription, so there was no payment or commission this month. They restart on ${day(n.resumes)} and stay on this code, so commission picks up from their next payment (payment ${n.paymentsSoFar + 1}).`;
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const csvCell = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 
@@ -276,6 +300,7 @@ export function toCsv(report) {
     [],
     ['Date', 'Code', 'Partner', 'Type', 'Customer email', 'Amount paid (£)', 'Rate', 'Commission (£)'],
     ...rows.map(r => [r.date.toISOString().slice(0, 10), r.usedCode || r.code, cfg.codes[r.code] || 'Not a partner', r.type, r.customer, r.amount.toFixed(2), r.commissionable ? pct(r.rate) : '', (r.commission || 0).toFixed(2)]),
+    ...((report.notes || []).length ? [[], ['Notes'], ...report.notes.map(n => [noteText(n, cfg)])] : []),
   ];
   return lines.map(l => l.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -301,6 +326,7 @@ ${other.length ? `<p style="font-size:13px;color:#6b6b6b;margin:18px 0 0;">Other
 <tr><th ${th}>Date</th><th ${th}>Code</th><th ${th}>Type</th><th ${th}>Paid</th><th ${th}>Rate</th><th ${th}>Commission</th></tr>
 ${rows.map(r => `<tr><td ${td}>${r.date.toISOString().slice(0, 10)}</td><td ${td}>${esc(r.usedCode || r.code)}</td><td ${td}>${esc(r.type)}</td><td ${tdr}>${gbp(r.amount)}</td><td ${tdr}>${r.commissionable ? pct(r.rate) : '–'}</td><td ${tdr}>${gbp(r.commission || 0)}</td></tr>`).join('\n') || `<tr><td ${td} colspan="6">No orders used a discount code this month</td></tr>`}
 </table>
+${(report.notes || []).length ? `<h3 style="font-family:Georgia,serif;font-weight:normal;color:#1a2540;margin:26px 0 8px;">Notes</h3>${report.notes.map(n => `<p style="font-size:14px;margin:0 0 10px;padding:10px 12px;border-left:3px solid #c17f3e;background:#f6f1ea;">${esc(noteText(n, cfg))}</p>`).join('')}` : ''}
 <p style="font-size:12px;color:#6b6b6b;margin-top:18px;">Refunds aren't deducted automatically, so check for any before paying. The full list, including customer emails, is in the attached spreadsheet.</p>
 </div>`;
 }
@@ -335,13 +361,15 @@ export function partnerStatement(report, code) {
     if (!ids.has(r.customer || r.date.toISOString())) ids.set(r.customer || r.date.toISOString(), ids.size + 1);
     return { ...r, who: 'Customer ' + ids.get(r.customer || r.date.toISOString()) };
   });
-  return { cfg, win, code: C, name: s.name, s, rows };
+  const notes = (report.notes || []).filter(n => !n.warning && n.code === C);
+  return { cfg, win, code: C, name: s.name, s, rows, notes };
 }
 
 export function partnerHasActivity(st) {
-  return !!st && (st.rows.length > 0 || st.s.commission > 0 || st.s.replacements > 0);
+  return !!st && (st.rows.length > 0 || st.s.commission > 0 || st.s.replacements > 0 || (st.notes || []).length > 0);
 }
 
+const partnerNote = n => `One subscriber on your code has paused this month, so there's no payment from them this time. They're due to restart on ${day(n.resumes)} and stay on your code, so your commission picks up again from their next payment.`;
 export function partnerCsv(st) {
   const { win, s, rows, name, code } = st;
   const lines = [
@@ -350,6 +378,7 @@ export function partnerCsv(st) {
     [s.newUses, s.active, pct(s.ongoingRate), s.replacements, s.commission.toFixed(2)], [],
     ['Date', 'Customer', 'Type', 'Amount paid (£)', 'Rate', 'Commission (£)'],
     ...rows.map(r => [r.date.toISOString().slice(0, 10), r.who, r.type, r.amount.toFixed(2), r.commissionable ? pct(r.rate) : '', (r.commission || 0).toFixed(2)]),
+    ...((st.notes || []).length ? [[], ['Notes'], ...st.notes.map(n => [partnerNote(n)])] : []),
   ];
   return lines.map(l => l.map(csvCell).join(',')).join('\n') + '\n';
 }
@@ -373,6 +402,7 @@ ${s.replacements ? `<p style="font-size:15px;margin:12px 0 0;padding:12px 14px;b
 <tr><th ${th}>Date</th><th ${th}>Customer</th><th ${th}>Type</th><th ${th}>Paid</th><th ${th}>You earn</th></tr>
 ${rows.map(r => `<tr><td ${td}>${r.date.toISOString().slice(0, 10)}</td><td ${td}>${esc(r.who)}</td><td ${td}>${esc(r.type)}</td><td ${tdr}>${gbp(r.amount)}</td><td ${tdr}>${gbp(r.commission || 0)}</td></tr>`).join('\n') || `<tr><td ${td} colspan="5">No payments used your code this month</td></tr>`}
 </table>
+${(st.notes || []).map(n => `<p style="font-size:14px;margin:14px 0 0;padding:10px 12px;border-left:3px solid #c17f3e;background:#f6f1ea;">Note: ${esc(partnerNote(n))}</p>`).join('')}
 <p style="font-size:13px;color:#6b6b6b;margin-top:18px;line-height:1.5;">How it works: ${pct(cfg.rate)} of one-off orders and of each subscriber's first ${cfg.months} payments, then ${cfg.tiers.map(t => `${pct(t.rate)} with ${t.from}+ active subscribers`).join(', ')}, for as long as they stay. Customers are numbered rather than named to protect their privacy.</p>
 <p style="font-size:14px;margin-top:14px;">Questions? Just reply to this email.<br>Grae, Scōp · scopsupplement.uk</p>
 </div>`;
