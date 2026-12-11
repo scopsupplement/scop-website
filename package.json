@@ -1,0 +1,8 @@
+{
+  "name": "scop-website",
+  "private": true,
+  "description": "Scōp website. The only dependency is Netlify Blobs, used by the QR tracking function.",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

@@ -1346,6 +1346,29 @@
       if (note) { note.querySelector('[data-promo-code]').textContent = code; const msg = note.querySelector('[data-promo-msg]'); if (msg && MSG[code]) msg.textContent = MSG[code]; note.hidden = false; }
     })();
 
+    // ── QR CODE AND LINK TRACKING (v54) ───────────────────────────────────
+    // A visit tagged with utm_source and utm_medium (for example the QR code on
+    // the TransFit screen) is counted once, and the Stripe checkout is tagged so a
+    // paid order can be traced back to it. No cookies, nothing stored on the device.
+    (function () {
+      const q = new URLSearchParams(location.search);
+      const ok = s => /^[a-z0-9_]{1,40}$/.test(s);
+      const src = (q.get('utm_source') || '').toLowerCase();
+      const med = (q.get('utm_medium') || '').toLowerCase();
+      let camp = (q.get('utm_campaign') || '').toLowerCase();
+      if (!ok(src) || !ok(med)) return;
+      if (!ok(camp)) camp = '';
+      let fresh = true;
+      try { const nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.type !== 'navigate') fresh = false; } catch (e) {}
+      if (fresh) {
+        try { navigator.sendBeacon('/.netlify/functions/qr-scan', new Blob([JSON.stringify({ src, med, camp })], { type: 'application/json' })); } catch (e) {}
+      }
+      const ref = 'scan-' + src + '-' + med + '-' + camp;
+      const tag = u => u + (u.includes('?') ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(ref);
+      STRIPE_SUB_URL = tag(STRIPE_SUB_URL);
+      STRIPE_ONE_URL = tag(STRIPE_ONE_URL);
+    })();
+
     function selectOption(type) {
       currentOption = type;
       const subCard = document.getElementById('optionSub');

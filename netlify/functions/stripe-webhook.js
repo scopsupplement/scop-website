@@ -210,6 +210,16 @@ exports.handler = async function(event, context) {
 
   console.log(`Processing ${accountType} purchase for ${email}`);
 
+  // v54: count orders that started from a tracked QR code or link (client_reference_id "scan-...")
+  if (session.client_reference_id) {
+    try {
+      const qr = await import('../lib/qr-scans.mjs');
+      console.log('QR tracking:', await qr.recordOrder(session, event));
+    } catch (err) {
+      console.error('QR tracking failed:', err.message);   // never blocks the rest
+    }
+  }
+
   // Basket reminder: they've paid, so no reminder
   try { console.log('Basket reminder:', await clearBasketReminder(email)); }
   catch (err) { console.error('Basket reminder clear failed:', err.message); }
