@@ -19,6 +19,14 @@
     X-Robots-Tag = "noindex, nofollow"
     Cache-Control = "public, max-age=3600"
 
+# v55: Scōp 101 supplement guide, the lead form freebie. Reachable by link, kept out of search results
+[[headers]]
+  for = "/guide/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "public, max-age=3600"
+    Access-Control-Allow-Origin = "*"
+
 # v49: trade ordering page for partner gyms (reached by QR code). Kept out of search results
 [[headers]]
   for = "/trade-order*"
