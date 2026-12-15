@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>The Scōp 101: what's in the scoop</title>
+<link href="https://api.fontshare.com/v2/css?f[]=zodiak@400,500&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f1ea;color:#1a2540;font-family:Satoshi,system-ui,sans-serif;line-height:1.55}
+.wrap{max-width:560px;margin:0 auto;padding:28px 22px 48px}
+.wm{font:400 30px Zodiak,Georgia,serif;display:inline-block;margin-bottom:28px}
+.wm .o{position:relative;display:inline-block}.wm .o i{position:absolute;left:14%;right:14%;top:.36em;height:.06em;background:#c17f3e}
+.kick{font:700 12px Satoshi;letter-spacing:.2em;text-transform:uppercase;color:#c17f3e;margin:0 0 8px}
+h1{font:400 38px/1.1 Zodiak,Georgia,serif;margin:0 0 14px}
+p{font-size:17px;margin:0 0 16px}
+.cover{display:block;width:100%;border-radius:6px;box-shadow:0 18px 40px rgba(26,37,64,.25);margin:18px 0 22px}
+.btn{display:block;text-align:center;background:#1a2540;color:#f6f1ea;text-decoration:none;font-weight:700;font-size:17px;padding:16px 20px;border-radius:999px;margin:0 0 12px}
+.btn.alt{background:transparent;color:#1a2540;border:2px solid #1a2540}
+.note{font-size:15px;text-align:center;color:#c17f3e;font-weight:500;margin:-2px 0 14px}
+.small{font-size:13px;color:#6b7183;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="wm">sc<span class="o">o<i></i></span>p</div>
+<p class="kick">Your free guide</p>
+<h1>The Scōp 101: what’s in the scoop</h1>
+<p>Thanks for signing up. Here’s your guide: all 14 ingredients in Scōp, what each one is, what it does for you and why it earns a place in your morning.</p>
+<a href="/guide/scop-101-whats-in-the-scoop.pdf" download="Scop-101-whats-in-the-scoop.pdf" class="dl"><img class="cover" src="/guide/scop-101-ad-1080x1350.jpg" alt="The Scōp 101 guide, with a pouch of Scōp Daybreak Orange and the Scōp bottle"></a>
+<a class="btn" id="dl" href="/guide/scop-101-whats-in-the-scoop.pdf" download="Scop-101-whats-in-the-scoop.pdf">Download the guide (PDF)</a>
+<p class="note" id="note" hidden>Your guide is downloading. Taking you to Scōp in a moment…</p>
+<a class="btn alt" href="/order.html">Try Scōp</a>
+<p class="small">Scōp is a food supplement and isn’t a substitute for a varied, balanced diet and a healthy lifestyle. Not suitable for anyone under 18.</p>
+</div>
+<script>
+// After the guide starts downloading, move the reader on to the order page
+(function(){
+  var gone=false;
+  function go(){ if(gone) return; gone=true;
+    var n=document.getElementById('note'); if(n) n.hidden=false;
+    setTimeout(function(){ location.href='/order.html'; }, 2500);
+  }
+  document.querySelectorAll('#dl, a.dl').forEach(function(a){ a.addEventListener('click', go); });
+})();
+</script>
+</body>
+</html>
